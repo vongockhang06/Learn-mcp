@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f3f6fb">
+    <meta name="theme-color" content="">
     <title>To-Do List｜待辦清單</title>
     <link rel="stylesheet" href="styles.css">
     <script src="app.js" defer></script>
@@ -12,7 +12,10 @@
     <main class="todo-card">
       <header class="card-header">
         <p class="eyebrow">把每一步都記下來</p>
-        <h1>To-Do List</h1>
+        <div class="title-row">
+          <h1>To-Do List</h1>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false"></button>
+        </div>
         <p class="subtitle">整理今天想完成的事</p>
       </header>
 
@@ -29,6 +32,12 @@
         >
         <button class="add-button" type="submit">Add</button>
       </form>
+
+      <div class="filter-group" role="group" aria-label="篩選待辦事項">
+        <button class="filter-button is-selected" type="button" data-filter="all" aria-pressed="true">All</button>
+        <button class="filter-button" type="button" data-filter="active" aria-pressed="false">Active</button>
+        <button class="filter-button" type="button" data-filter="completed" aria-pressed="false">Completed</button>
+      </div>
 
       <p class="storage-message" id="storage-message" role="status" aria-live="polite"></p>
 

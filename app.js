@@ -1,4 +1,9 @@
 const STORAGE_KEY = "todo-list-items";
+const THEME_STORAGE_KEY = "todo-list-theme";
+const themeToggle = document.querySelector("#theme-toggle");
+const themeColor = document.querySelector('meta[name="theme-color"]');
+const filterButtons = document.querySelectorAll(".filter-button");
+const colorSchemePreference = window.matchMedia("(prefers-color-scheme: dark)");
 
 const form = document.querySelector("#todo-form");
 const input = document.querySelector("#todo-input");
@@ -34,6 +39,29 @@ function loadTodos() {
 }
 
 let todos = loadTodos();
+let activeFilter = "all";
+let manuallySelectedTheme = false;
+
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  themeColor.content = getComputedStyle(document.documentElement).getPropertyValue("--color-page").trim();
+  themeToggle.textContent = theme === "dark" ? "☀️ Light mode" : "🌙 Dark mode";
+  themeToggle.setAttribute("aria-pressed", String(theme === "dark"));
+}
+
+try {
+  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+  if (savedTheme === "light" || savedTheme === "dark") {
+    manuallySelectedTheme = true;
+    setTheme(savedTheme);
+  } else {
+    setTheme(colorSchemePreference.matches ? "dark" : "light");
+  }
+} catch (error) {
+  console.error("無法讀取主題設定：", error);
+  storageMessage.textContent = "無法讀取主題設定，將依照系統外觀顯示。";
+  setTheme(colorSchemePreference.matches ? "dark" : "light");
+}
 
 // 儲存失敗時保留目前畫面，並明確提示使用者。
 function saveTodos() {
@@ -49,7 +77,13 @@ function saveTodos() {
 function renderTodos() {
   list.replaceChildren();
 
-  todos.forEach((todo) => {
+  const visibleTodos = todos.filter((todo) => {
+    if (activeFilter === "active") return !todo.completed;
+    if (activeFilter === "completed") return todo.completed;
+    return true;
+  });
+
+  visibleTodos.forEach((todo) => {
     const item = document.createElement("li");
     item.className = "todo-item";
     if (todo.completed) item.classList.add("is-complete");
@@ -86,8 +120,44 @@ function renderTodos() {
 
   const remaining = todos.filter((todo) => !todo.completed).length;
   remainingCount.textContent = `Remaining: ${remaining}`;
-  emptyState.hidden = todos.length > 0;
+  emptyState.hidden = visibleTodos.length > 0;
+  if (activeFilter === "active") {
+    emptyState.textContent = "目前沒有未完成的待辦事項。";
+  } else if (activeFilter === "completed") {
+    emptyState.textContent = "目前沒有已完成的待辦事項。";
+  } else {
+    emptyState.textContent = "目前還沒有待辦事項，新增一件開始吧！";
+  }
 }
+
+themeToggle.addEventListener("click", () => {
+  const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  setTheme(theme);
+  manuallySelectedTheme = true;
+
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch (error) {
+    console.error("無法儲存主題設定：", error);
+    storageMessage.textContent = "主題設定無法儲存到此瀏覽器，重新整理後可能會依照系統外觀顯示。";
+  }
+});
+
+colorSchemePreference.addEventListener("change", (event) => {
+  if (!manuallySelectedTheme) setTheme(event.matches ? "dark" : "light");
+});
+
+filterButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    activeFilter = button.dataset.filter;
+    filterButtons.forEach((filterButton) => {
+      const selected = filterButton === button;
+      filterButton.classList.toggle("is-selected", selected);
+      filterButton.setAttribute("aria-pressed", String(selected));
+    });
+    renderTodos();
+  });
+});
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
